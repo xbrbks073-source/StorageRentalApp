@@ -1,0 +1,235 @@
+@model StorageRentalApp.Models.RentalSession
+
+@{
+    ViewData["Title"] = Model.Status == "Бронь 10 мин"
+        ? $"Оплата брони #{Model.Id}"
+        : $"Электронный чек #{Model.Id}";
+
+    var badgeClass = Model.Status switch
+    {
+        "Активна" => "bg-success",
+        "Бронь 10 мин" => "bg-warning text-dark",
+        "Завершена" => "bg-secondary",
+        _ => "bg-danger"
+    };
+
+    int remainingSeconds = ViewBag.RemainingSeconds != null ? (int)ViewBag.RemainingSeconds : 0;
+    bool bookingExpired = ViewBag.BookingExpired != null && (bool)ViewBag.BookingExpired;
+}
+
+<div class="app-card p-4 mx-auto" style="max-width: 560px;">
+    <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+        <h1 class="h4 fw-bold mb-0">
+            @(Model.Status == "Бронь 10 мин" ? $"Подтверждение и оплата #{Model.Id}" : $"Электронный чек #{Model.Id}")
+        </h1>
+        <span class="badge @badgeClass rounded-pill px-3" id="sessionStatusBadge">
+            @Model.Status
+        </span>
+    </div>
+
+    <div class="text-center p-3 rounded-4 border border-primary bg-primary bg-opacity-10 mb-3">
+        <div class="fs-3 fw-bold text-dark">Ячейка № @Model.Cell?.CellNumber</div>
+        <div class="text-muted">
+            Шкаф @Model.Cell?.LockerNumber · @Model.Cell?.WaitingHall · Размер @Model.Cell?.CellType?.Name
+        </div>
+    </div>
+
+    @if (Model.Status == "Бронь 10 мин")
+    {
+        <div class="booking-banner mb-3 text-center">
+            <div class="fw-bold">
+                Удержана за вами на время оплаты:
+                <span id="countdownTimer" class="fs-5 font-monospace text-danger">--:--</span>
+            </div>
+            <div class="small">Нажмите кнопку ниже для безналичной оплаты и получения QR-кода</div>
+        </div>
+    }
+    else if (Model.Status == "Отменена")
+    {
+        <div class="alert alert-danger text-center rounded-3 mb-3">
+            <strong>Бронь отменена или время удержания (10 минут) истекло.</strong>
+            <div class="small">Ячейка освобождена — вы можете оформить новую бронь.</div>
+        </div>
+    }
+
+    <div class="p-3 bg-light rounded-3 mb-3 small">
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Телефон арендатора:</span>
+            <strong>@Model.Renter?.PhoneNumber</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Базовая ставка размера:</span>
+            <strong>@Model.Cell?.CellType?.BaseHourlyRate.ToString("0.00") ₽/час</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Время начала:</span>
+            <strong>@Model.StartTime.ToString("dd.MM.yyyy HH:mm")</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Плановое окончание:</span>
+            <strong>@Model.PlannedEndTime.ToString("dd.MM.yyyy HH:mm")</strong>
+        </div>
+        <div class="d-flex justify-content-between pt-2 border-top fs-6">
+            <span>К оплате по тарифной сетке:</span>
+            <strong class="text-primary">@Model.TotalCost.ToString("0.00") ₽</strong>
+        </div>
+    </div>
+
+    @if (Model.Status == "Бронь 10 мин")
+    {
+        <div class="d-grid gap-2 mb-3" id="paymentActions">
+            <form asp-action="Pay" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-semibold">
+                    Оплатить @Model.TotalCost.ToString("0.00") ₽ →
+                </button>
+            </form>
+            <form asp-action="CancelBooking" asp-route-id="@Model.Id" method="post">
+                <button type="submit" class="btn btn-outline-danger w-100 rounded-pill">
+                    Отменить бронь и выбрать другую
+                </button>
+            </form>
+        </div>
+    }
+    else if (Model.Status == "Отменена")
+    {
+        <div class="d-grid mb-3">
+            <a asp-action="Create" class="btn btn-primary rounded-pill fw-semibold">
+                Подобрать новую ячейку →
+            </a>
+        </div>
+    }
+
+    @if (Model.AccessReceipt != null)
+    {
+        <div class="receipt-box mb-3">
+            <div class="fw-bold mb-2">QR-КОД ДОСТУПА К ЯЧЕЙКЕ</div>
+            @if (ViewBag.QrCodeBase64 != null)
+            {
+                <img src="data:image/png;base64,@ViewBag.QrCodeBase64"
+                     alt="QR-код доступа"
+                     class="img-fluid rounded border bg-white p-2 mb-2"
+                     style="width: 190px; height: 190px;" />
+            }
+            <div class="fs-6 font-monospace fw-bold text-primary">TOKEN: @Model.AccessReceipt.QrToken</div>
+            <div class="small text-muted mt-1">
+                Выдан: @Model.AccessReceipt.IssuedAt.ToString("dd.MM.yyyy HH:mm") ·
+                Действует до: @Model.AccessReceipt.ExpiresAt.ToString("dd.MM.yyyy HH:mm")
+            </div>
+        </div>
+    }
+
+    @if (Model.Payments.Any())
+    {
+        <h2 class="h6 fw-bold mb-2">Платёжные транзакции</h2>
+        @foreach (var p in Model.Payments)
+        {
+            <div class="p-2 border rounded-3 mb-2 d-flex justify-content-between small">
+                <span>@p.OperationType (@p.PaymentDateTime.ToString("dd.MM.yyyy HH:mm"))</span>
+                <strong>@p.Amount.ToString("0.00") ₽ · @p.TransactionStatus</strong>
+            </div>
+        }
+    }
+
+    <div class="d-grid mt-3">
+        <a asp-action="DownloadReceiptExcel" asp-route-id="@Model.Id" class="btn btn-success rounded-pill fw-semibold">
+            Скачать квитанцию / отчёт в Excel (.xlsx)
+        </a>
+    </div>
+    
+    <div class="d-flex gap-2 mt-3">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-secondary rounded-pill flex-fill">Изменить (CRUD)</a>
+        <a asp-action="Index" class="btn btn-outline-primary rounded-pill flex-fill">К журналу сессий</a>
+    </div>
+</div>
+
+<!-- Модальное окно истечения 10-минутной брони (Эскиз 5 из ЛР 3) -->
+<div class="modal fade" id="expiredModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-body p-4 text-center">
+                <div class="mx-auto mb-3 d-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger fw-bold fs-3"
+                     style="width: 56px; height: 56px;">
+                    !
+                </div>
+                <h2 class="h5 fw-bold mb-2">Время удержания брони истекло</h2>
+                <div class="alert alert-danger bg-danger bg-opacity-10 border-danger border-opacity-25 text-danger small text-start rounded-3 mb-4">
+                    За отведённые 10 минут платёж не поступил, поэтому бронь ячейки № @Model.Cell?.CellNumber автоматически снята.
+                </div>
+                <div class="d-grid gap-2">
+                    <a asp-action="Create" class="btn btn-primary rounded-pill fw-semibold">
+                        Подобрать новую ячейку
+                    </a>
+                    <a asp-action="Index" class="btn btn-outline-secondary rounded-pill">
+                        Вернуться к журналу сессий
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @if (bookingExpired)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const modal = new bootstrap.Modal(document.getElementById('expiredModal'), { backdrop: 'static', keyboard: false });
+                modal.show();
+            });
+        </script>
+    }
+    else if (Model.Status == "Бронь 10 мин")
+    {
+        <script>
+            (function () {
+                let secondsLeft = @remainingSeconds;
+                const timerEl = document.getElementById('countdownTimer');
+                const actionsEl = document.getElementById('paymentActions');
+                const badgeEl = document.getElementById('sessionStatusBadge');
+
+                function formatTime(sec) {
+                    const m = Math.floor(sec / 60);
+                    const s = sec % 60;
+                    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+                }
+
+                async function handleExpiration() {
+                    if (actionsEl) actionsEl.classList.add('d-none');
+                    if (badgeEl) {
+                        badgeEl.textContent = 'Отменена';
+                        badgeEl.className = 'badge bg-danger rounded-pill px-3';
+                    }
+
+                    try {
+                        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+                        const formData = new FormData();
+                        if (tokenInput) formData.append('__RequestVerificationToken', tokenInput.value);
+                        await fetch('@Url.Action("ExpireBooking", "RentalSessions", new { id = Model.Id })', {
+                            method: 'POST',
+                            body: formData
+                        });
+                    } catch (e) { }
+
+                    const modal = new bootstrap.Modal(document.getElementById('expiredModal'), {
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                    modal.show();
+                }
+
+                timerEl.textContent = formatTime(Math.max(0, secondsLeft));
+
+                const interval = setInterval(() => {
+                    secondsLeft--;
+                    if (secondsLeft <= 0) {
+                        clearInterval(interval);
+                        timerEl.textContent = '00:00';
+                        handleExpiration();
+                    } else {
+                        timerEl.textContent = formatTime(secondsLeft);
+                    }
+                }, 1000);
+            })();
+        </script>
+    }
+}

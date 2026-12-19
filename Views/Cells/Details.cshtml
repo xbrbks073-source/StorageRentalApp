@@ -1,0 +1,67 @@
+@model StorageRentalApp.Models.Cell
+
+@{
+    ViewData["Title"] = $"Ячейка № {Model.CellNumber}";
+}
+
+<div class="mx-auto" style="max-width: 780px;">
+    <div class="app-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center border-bottom pb-3 mb-3">
+            <div>
+                <h1 class="h3 fw-bold mb-0">Ячейка № @Model.CellNumber</h1>
+                <div class="text-muted">Шкаф @Model.LockerNumber · @Model.WaitingHall</div>
+            </div>
+            <span class="badge bg-primary fs-6 rounded-pill px-3">@Model.Status</span>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-4">
+                <div class="p-3 bg-light rounded-3">
+                    <div class="small text-muted">Типоразмер</div>
+                    <div class="fw-bold fs-5">@Model.CellType?.Name</div>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="p-3 bg-light rounded-3">
+                    <div class="small text-muted">Габариты (мм)</div>
+                    <div class="fw-semibold">@Model.CellType?.Height×@Model.CellType?.Width×@Model.CellType?.Depth</div>
+                </div>
+            </div>
+            <div class="col-sm-4">
+                <div class="p-3 bg-light rounded-3">
+                    <div class="small text-muted">Тарифная ставка</div>
+                    <div class="fw-bold text-primary fs-5">@Model.CellType?.BaseHourlyRate.ToString("0.00") ₽/ч</div>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="h6 fw-bold mt-4 mb-2">История сессий аренды по ячейке</h2>
+        @if (!Model.RentalSessions.Any())
+        {
+            <p class="text-muted small mb-0">По данной ячейке сессии аренды ещё не оформлялись.</p>
+        }
+        else
+        {
+            <div class="list-group">
+                @foreach (var s in Model.RentalSessions.OrderByDescending(x => x.Id))
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div>
+                            <strong>Сессия #@s.Id</strong> · @s.Renter?.PhoneNumber
+                            <div class="small text-muted">@s.StartTime.ToString("dd.MM.yyyy HH:mm") — @s.PlannedEndTime.ToString("dd.MM.yyyy HH:mm")</div>
+                        </div>
+                        <div class="text-end">
+                            <span class="fw-bold me-2">@s.TotalCost.ToString("0.00") ₽</span>
+                            <span class="badge bg-secondary rounded-pill">@s.Status</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        <div class="mt-4 d-flex gap-2">
+            <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary rounded-pill px-4">Редактировать</a>
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">← Назад к ячейкам</a>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,63 @@
+@model StorageRentalApp.Models.RentalSession
+
+@{
+    ViewData["Title"] = "Оформление аренды ячейки";
+}
+
+<div class="app-card p-4 mx-auto" style="max-width: 640px;">
+    <h1 class="h4 fw-bold mb-1">Оформление аренды ячейки</h1>
+    <p class="text-muted small mb-3">Подбор ячейки, 10-минутная бронь и расчёт стоимости по тарифной сетке</p>
+
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+        <div class="mb-3">
+            <label asp-for="RenterId" class="form-label fw-semibold"></label>
+            <select asp-for="RenterId" asp-items="ViewBag.Renters" class="form-select">
+                <option value="">-- Выберите арендатора --</option>
+            </select>
+            <span asp-validation-for="RenterId" class="text-danger small"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="CellId" class="form-label fw-semibold"></label>
+            <select asp-for="CellId" asp-items="ViewBag.Cells" class="form-select">
+                <option value="">-- Выберите свободную ячейку --</option>
+            </select>
+            <span asp-validation-for="CellId" class="text-danger small"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="StartTime" class="form-label fw-semibold"></label>
+                <input asp-for="StartTime" type="datetime-local" class="form-control" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="StartTime" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="PlannedEndTime" class="form-label fw-semibold"></label>
+                <input asp-for="PlannedEndTime" type="datetime-local" class="form-control" asp-format="{0:yyyy-MM-ddTHH:mm}" />
+                <span asp-validation-for="PlannedEndTime" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Status" class="form-label fw-semibold"></label>
+            <select asp-for="Status" asp-items="ViewBag.Statuses" class="form-select"></select>
+            <span asp-validation-for="Status" class="text-danger small"></span>
+        </div>
+
+        <div class="booking-banner small mb-4">
+            Итоговая стоимость рассчитывается сервером автоматически по утверждённой тарифной сетке (базовая ставка часа × количество часов, без скидок).
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-pill px-4">Забронировать / Создать</button>
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Отмена</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

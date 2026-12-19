@@ -1,0 +1,25 @@
+# Результаты сборки
+bin/
+obj/
+out/
+publish/
+
+# Файлы Visual Studio / VS Code / Rider
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Локальные конфигурации и секреты
+appsettings.Development.json
+appsettings.*.json
+secrets.json
+*.usersecrets
+
+# Локальные базы данных
+*.db
+*.mdf
+*.ldf
+*.db-shm
+*.db-wal

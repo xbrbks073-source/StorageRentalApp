@@ -1,0 +1,167 @@
+@model StorageRentalApp.Models.CreateRentalViewModel
+
+@{
+    ViewData["Title"] = "Оформление аренды ячейки";
+}
+
+<div class="app-card p-4 mx-auto" style="max-width: 720px;">
+    <h1 class="h4 fw-bold mb-1">Оформление аренды ячейки (Арендатор)</h1>
+    <p class="text-muted small mb-3">
+        Выберите типоразмер, зал ожидания и срок в часах — свободная ячейка будет назначена системой автоматически.
+    </p>
+
+    <form asp-action="Create" method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">1. Выберите типоразмер ячейки</label>
+            <div class="row g-2">
+                @foreach (var t in Model.AvailableTypes)
+                {
+                    var isChecked = Model.CellTypeId == t.Id;
+                    <div class="col-6 col-md-3">
+                        <input type="radio"
+                               class="btn-check"
+                               name="CellTypeId"
+                               id="type_@t.Id"
+                               value="@t.Id"
+                               data-rate="@t.BaseHourlyRate.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                               @(isChecked ? "checked" : "") />
+                        <label class="size-tile w-100 h-100 text-start" for="type_@t.Id" style="cursor: pointer;">
+                            <div class="fw-bold fs-5">@t.Name</div>
+                            <div class="small text-muted">@t.DimensionsCm</div>
+                            <div class="fw-semibold text-primary mt-1">от @((t.BaseHourlyRate * 0.60m).ToString("0"))–@t.BaseHourlyRate.ToString("0") ₽/ч</div>
+                            <div class="small mt-1 @(t.FreeCount > 0 ? "text-success" : "text-danger")">
+                                Свободно: @t.FreeCount
+                            </div>
+                        </label>
+                    </div>
+                }
+            </div>
+            <span asp-validation-for="CellTypeId" class="text-danger small"></span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="WaitingHall" class="form-label fw-semibold">2. Зал ожидания</label>
+                <select asp-for="WaitingHall" asp-items="ViewBag.Halls" class="form-select">
+                    <option value="">-- Выберите зал ожидания --</option>
+                </select>
+                <span asp-validation-for="WaitingHall" class="text-danger small"></span>
+            </div>
+
+            <div class="col-md-6 mb-3">
+                <label asp-for="RenterId" class="form-label fw-semibold">3. Арендатор (телефон)</label>
+                <select asp-for="RenterId" asp-items="ViewBag.Renters" class="form-select">
+                    <option value="">-- Выберите арендатора --</option>
+                </select>
+                <span asp-validation-for="RenterId" class="text-danger small"></span>
+            </div>
+        </div>
+
+        <div class="mb-3 p-3 bg-light rounded-3 border">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label asp-for="DurationHours" class="form-label fw-semibold mb-0">4. Срок хранения (часов)</label>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-bold" id="btnMinus">−</button>
+                    <span class="fs-5 fw-bold text-primary px-2" id="hoursLabel">@Model.DurationHours ч</span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-bold" id="btnPlus">+</button>
+                </div>
+            </div>
+            <input asp-for="DurationHours" type="range" class="form-range" min="1" max="24" step="1" id="hoursSlider" />
+            <div class="d-flex justify-content-between small text-muted">
+                <span>1–2 ч (100%)</span>
+                <span>3–5 ч (90%)</span>
+                <span>6–11 ч (80%)</span>
+                <span>12–24 ч (60%)</span>
+            </div>
+            <span asp-validation-for="DurationHours" class="text-danger small"></span>
+        </div>
+
+        <div class="booking-banner small mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <div class="fw-semibold" id="tariffBadge"></div>
+                <div>Ячейка подбирается автоматически. После нажатия пойдёт 10-минутный таймер оплаты.</div>
+            </div>
+            <span class="fw-bold fs-5 text-dark" id="costPreview"></span>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary rounded-pill px-4">
+                Забронировать на 10 мин →
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary rounded-pill px-4">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .btn-check:checked + .size-tile {
+        border-color: #1d4ed8;
+        background-color: #eff6ff;
+        box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.2);
+    }
+</style>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const slider = document.getElementById('hoursSlider');
+        const label = document.getElementById('hoursLabel');
+        const preview = document.getElementById('costPreview');
+        const tariffBadge = document.getElementById('tariffBadge');
+
+        function getTariffInfo(baseRate, hours) {
+            let mult = 1.0;
+            let name = 'Тариф «Базовый (1–2 ч)»';
+            if (hours >= 3 && hours <= 5) {
+                mult = 0.90;
+                name = 'Тариф «Стандарт (3–5 ч)»';
+            } else if (hours >= 6 && hours <= 11) {
+                mult = 0.80;
+                name = 'Тариф «Длительный (6–11 ч)»';
+            } else if (hours >= 12) {
+                mult = 0.60;
+                name = 'Тариф «Полусуточный / суточный (12–24 ч)»';
+            }
+            const effectiveRate = Math.round(baseRate * mult * 100) / 100;
+            const total = Math.round(effectiveRate * hours * 100) / 100;
+            return { effectiveRate, name, total };
+        }
+
+        function updateCostPreview() {
+            const hours = parseInt(slider.value || '1', 10);
+            label.textContent = hours + ' ч';
+            const checked = document.querySelector('input[name="CellTypeId"]:checked');
+            if (!checked) {
+                preview.textContent = '';
+                tariffBadge.textContent = '';
+                return;
+            }
+            const baseRate = parseFloat(checked.dataset.rate);
+            const info = getTariffInfo(baseRate, hours);
+            tariffBadge.textContent = `${info.name}: ${info.effectiveRate.toFixed(2)} ₽/ч × ${hours} ч`;
+            preview.textContent = `К оплате: ${info.total.toFixed(2)} ₽`;
+        }
+
+        document.getElementById('btnMinus').addEventListener('click', () => {
+            if (parseInt(slider.value) > 1) {
+                slider.value = parseInt(slider.value) - 1;
+                updateCostPreview();
+            }
+        });
+
+        document.getElementById('btnPlus').addEventListener('click', () => {
+            if (parseInt(slider.value) < 24) {
+                slider.value = parseInt(slider.value) + 1;
+                updateCostPreview();
+            }
+        });
+
+        slider.addEventListener('input', updateCostPreview);
+        document.querySelectorAll('input[name="CellTypeId"]').forEach(el =>
+            el.addEventListener('change', updateCostPreview));
+
+        updateCostPreview();
+    </script>
+}

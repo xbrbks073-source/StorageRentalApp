@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — Система аренды ячеек хранения</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <header>
+        <nav class="navbar navbar-expand-md navbar-dark app-navbar mb-4 py-2">
+            <div class="container">
+                <a class="navbar-brand fw-bold d-flex flex-column lh-sm" asp-controller="RentalSessions" asp-action="Index">
+                    <span>Аренда ячеек хранения</span>
+                    <small class="fw-normal opacity-75" style="font-size: 0.75rem;">
+                        Блок А3 · Оформление аренды, оплата и электронный чек
+                    </small>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto gap-2 align-items-md-center">
+                        <li class="nav-item">
+                            <a class="nav-link text-white px-3" asp-controller="RentalSessions" asp-action="Index">
+                                Журнал сессий (CRUD)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-light text-primary fw-semibold btn-sm px-3 rounded-pill"
+                               asp-controller="RentalSessions" asp-action="Create">
+                                + Оформить аренду (А3)
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container flex-grow-1">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <main role="main" class="pb-4">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top bg-white text-muted py-3 mt-auto">
+        <div class="container small d-flex justify-content-between flex-wrap gap-2">
+            <span>Веб-ориентированная система краткосрочной аренды ячеек хранения в залах ожидания транспортных узлов</span>
+            <span>ASP.NET Core MVC · EF Core · PostgreSQL · QRCoder</span>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

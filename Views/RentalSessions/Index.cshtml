@@ -1,0 +1,130 @@
+@model IEnumerable<StorageRentalApp.Models.RentalSession>
+@using StorageRentalApp.Models
+
+@{
+    ViewData["Title"] = "Журнал сессий аренды";
+    var summaries = ViewBag.TypeSummaries as List<CellTypeSummaryItem> ?? new();
+    var totalSum = Model.Where(s => s.Status != "Отменена").Sum(s => s.TotalCost);
+}
+
+<div class="mb-3">
+    <h1 class="h3 fw-bold mb-0">Журнал сессий аренды (CRUD)</h1>
+    <small class="text-muted">Учет бронирований и активных аренд ячеек в PostgreSQL</small>
+</div>
+
+<div class="row g-2 mb-4">
+    @foreach (var t in summaries)
+    {
+        <div class="col-6 col-md-3">
+            <div class="app-card p-3 h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="fw-bold fs-5 text-primary">@t.Name</span>
+                    <span class="badge @(t.FreeCount > 0 ? "bg-success" : "bg-danger") rounded-pill">
+                        Свободно: @t.FreeCount
+                    </span>
+                </div>
+                <div class="small text-muted">@t.DimensionsCm</div>
+                <div class="fw-semibold mt-1">@t.BaseHourlyRate.ToString("0.00") ₽ / час</div>
+            </div>
+        </div>
+    }
+</div>
+
+<form method="get" class="app-card p-3 mb-3">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small text-muted mb-1">Зал ожидания</label>
+            <select name="waitingHall" asp-items="ViewBag.WaitingHalls" class="form-select">
+                <option value="">Все залы ожидания</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Статус сессии</label>
+            <select name="status" asp-items="ViewBag.Statuses" class="form-select">
+                <option value="">Все статусы</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button type="submit" class="btn btn-primary w-100">Применить</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </div>
+</form>
+
+<div class="app-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>№</th>
+                    <th>Арендатор</th>
+                    <th>Назначенная ячейка</th>
+                    <th>Размер</th>
+                    <th>Начало</th>
+                    <th>Окончание (план)</th>
+                    <th>Стоимость</th>
+                    <th>Статус</th>
+                    <th class="text-end" style="width: 240px;">Действия</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            Сессии аренды по заданному фильтру не найдены.
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        var badgeClass = item.Status switch
+                        {
+                            "Активна" => "bg-success",
+                            "Бронь 10 мин" => "bg-warning text-dark",
+                            "Завершена" => "bg-secondary",
+                            _ => "bg-light text-dark border"
+                        };
+                        <tr>
+                            <td class="fw-semibold">#@item.Id</td>
+                            <td>@item.Renter?.PhoneNumber</td>
+                            <td>
+                                <strong>Ячейка № @item.Cell?.CellNumber</strong>
+                                <div class="small text-muted">
+                                    Шкаф @item.Cell?.LockerNumber · @item.Cell?.WaitingHall
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary">
+                                    @item.Cell?.CellType?.Name
+                                </span>
+                            </td>
+                            <td class="small">@item.StartTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="small">@item.PlannedEndTime.ToString("dd.MM.yyyy HH:mm")</td>
+                            <td class="fw-bold">@item.TotalCost.ToString("0.00") ₽</td>
+                            <td><span class="badge @badgeClass rounded-pill">@item.Status</span></td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">
+                                    @(item.Status == "Бронь 10 мин" ? "Оплатить" : "Чек")
+                                </a>
+                                <a asp-action="Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-secondary">Изменить</a>
+                                <form asp-action="Delete" asp-route-id="@item.Id" method="post" class="d-inline"
+                                      onsubmit="return confirm('Удалить сессию аренды #@item.Id?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+            <tfoot class="table-light">
+                <tr>
+                    <td colspan="6" class="text-end fw-semibold">Всего записей: @Model.Count() | Сумма (без отменённых):</td>
+                    <td colspan="3" class="fw-bold text-primary">@totalSum.ToString("0.00") ₽</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

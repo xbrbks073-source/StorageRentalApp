@@ -1,0 +1,118 @@
+@model IEnumerable<StorageRentalApp.Models.Cell>
+
+@{
+    ViewData["Title"] = "Фонд ячеек хранения";
+    var selectedType = Context.Request.Query["cellTypeId"].ToString();
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-0">Фонд ячеек хранения</h1>
+        <small class="text-muted">Выбор типоразмера (S, M, L, XL) и фильтрация по залам ожидания</small>
+    </div>
+    <a asp-action="Create" class="btn btn-primary rounded-pill px-4">+ Добавить ячейку</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <a asp-action="Index" asp-route-cellTypeId="1" class="size-tile @(selectedType == "1" ? "active" : "")">
+            <div class="fw-bold">S — Малая</div>
+            <div class="small text-muted">30×40×60 см</div>
+            <div class="fw-semibold text-primary mt-1">100 ₽ / час</div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="Index" asp-route-cellTypeId="2" class="size-tile @(selectedType == "2" ? "active" : "")">
+            <div class="fw-bold">M — Средняя</div>
+            <div class="small text-muted">50×50×80 см</div>
+            <div class="fw-semibold text-primary mt-1">150 ₽ / час</div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="Index" asp-route-cellTypeId="3" class="size-tile @(selectedType == "3" ? "active" : "")">
+            <div class="fw-bold">L — Большая</div>
+            <div class="small text-muted">90×50×80 см</div>
+            <div class="fw-semibold text-primary mt-1">220 ₽ / час</div>
+        </a>
+    </div>
+    <div class="col-6 col-md-3">
+        <a asp-action="Index" asp-route-cellTypeId="4" class="size-tile @(selectedType == "4" ? "active" : "")">
+            <div class="fw-bold">XL — Крупная</div>
+            <div class="small text-muted">180×60×90 см</div>
+            <div class="fw-semibold text-primary mt-1">300 ₽ / час</div>
+        </a>
+    </div>
+</div>
+
+<form method="get" class="app-card p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Зал ожидания</label>
+            <select name="waitingHall" asp-items="ViewBag.WaitingHalls" class="form-select">
+                <option value="">Все залы ожидания</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Типоразмер</label>
+            <select name="cellTypeId" asp-items="ViewBag.CellTypes" class="form-select">
+                <option value="">Все размеры</option>
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small text-muted mb-1">Статус</label>
+            <select name="status" asp-items="ViewBag.Statuses" class="form-select">
+                <option value="">Все статусы</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary w-100">Найти</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Сброс</a>
+        </div>
+    </div>
+</form>
+
+<div class="row g-3">
+    @foreach (var cell in Model)
+    {
+        var borderClass = cell.Status switch
+        {
+            "Свободна" => "locker-free",
+            "Занята" => "locker-busy",
+            _ => "locker-debt"
+        };
+        var badgeClass = cell.Status switch
+        {
+            "Свободна" => "bg-success",
+            "Занята" => "bg-primary",
+            _ => "bg-danger"
+        };
+
+        <div class="col-md-6 col-lg-4">
+            <div class="locker-card @borderClass p-3 h-100 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="h5 fw-bold mb-0">Ячейка № @cell.CellNumber</div>
+                            <div class="small text-muted">Шкаф @cell.LockerNumber · @cell.WaitingHall</div>
+                        </div>
+                        <span class="badge @badgeClass rounded-pill">@cell.Status</span>
+                    </div>
+
+                    <div class="bg-light rounded-3 p-2 mb-3 small">
+                        <div><strong>Размер @cell.CellType?.Name:</strong> @cell.CellType?.Height×@cell.CellType?.Width×@cell.CellType?.Depth мм</div>
+                        <div><strong>Тариф:</strong> @cell.CellType?.BaseHourlyRate.ToString("0.00") ₽ / час</div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-1 flex-wrap">
+                    <a asp-action="Details" asp-route-id="@cell.Id" class="btn btn-sm btn-outline-primary flex-fill">Подробнее</a>
+                    <a asp-action="Edit" asp-route-id="@cell.Id" class="btn btn-sm btn-outline-secondary">Изменить</a>
+                    <form asp-action="Delete" asp-route-id="@cell.Id" method="post" class="d-inline"
+                          onsubmit="return confirm('Удалить ячейку № @cell.CellNumber?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
