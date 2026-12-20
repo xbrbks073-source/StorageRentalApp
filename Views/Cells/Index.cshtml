@@ -10,7 +10,10 @@
         <h1 class="h3 fw-bold mb-0">Фонд ячеек хранения</h1>
         <small class="text-muted">Выбор типоразмера (S, M, L, XL) и фильтрация по залам ожидания</small>
     </div>
-    <a asp-action="Create" class="btn btn-primary rounded-pill px-4">+ Добавить ячейку</a>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="DownloadCellsExcel" class="btn btn-success rounded-pill px-4">Экспорт справочника (.xlsx)</a>
+        <a asp-action="Create" class="btn btn-primary rounded-pill px-4">+ Добавить ячейку</a>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">

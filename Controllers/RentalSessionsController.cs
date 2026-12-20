@@ -124,6 +124,37 @@ public class RentalSessionsController : Controller
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             fileName);
     }
+
+    public async Task<IActionResult> DownloadPeriodSummaryExcel(DateTime? dateFrom, DateTime? dateTo)
+    {
+        var from = (dateFrom ?? DateTime.Today.AddDays(-30)).Date;
+        var to = (dateTo ?? DateTime.Today).Date;
+        if (to < from) to = from;
+
+        var toExclusive = to.AddDays(1);
+
+        var sessions = await _db.RentalSessions
+            .Include(s => s.Renter)
+            .Include(s => s.Cell)
+                .ThenInclude(c => c!.CellType)
+            .Where(s => s.StartTime >= from && s.StartTime < toExclusive)
+            .AsNoTracking()
+            .ToListAsync();
+
+        var cellTypes = await _db.CellTypes
+            .AsNoTracking()
+            .OrderBy(t => t.Id)
+            .ToListAsync();
+
+        var fileBytes = _excelReportService.GeneratePeriodSummaryReport(sessions, cellTypes, from, to);
+        var fileName = $"Summary_Report_{from:yyyyMMdd}_{to:yyyyMMdd}.xlsx";
+
+        return File(
+            fileBytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            fileName);
+    }
+
     // GET: /RentalSessions/Create
     public async Task<IActionResult> Create()
     {

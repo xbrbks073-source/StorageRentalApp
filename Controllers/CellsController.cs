@@ -1,3 +1,4 @@
+using StorageRentalApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +10,12 @@ namespace StorageRentalApp.Controllers;
 public class CellsController : Controller
 {
     private readonly ApplicationContext _db;
+    private readonly ExcelReportService _excelReportService;
 
-    public CellsController(ApplicationContext db)
+    public CellsController(ApplicationContext db, ExcelReportService excelReportService)
     {
         _db = db;
+        _excelReportService = excelReportService;
     }
 
     // GET: /Cells
@@ -41,6 +44,21 @@ public class CellsController : Controller
             .ToListAsync();
 
         return View(cells);
+    }
+
+    // GET: /Cells/DownloadCellsExcel
+    public async Task<IActionResult> DownloadCellsExcel()
+    {
+        var cells = await _db.Cells
+            .AsNoTracking()
+            .OrderBy(c => c.Id)
+            .ToListAsync();
+
+        var fileBytes = _excelReportService.GenerateCellsDirectoryReport(cells);
+        return File(
+            fileBytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "Cells_Directory.xlsx");
     }
 
     // GET: /Cells/Details/5

@@ -51,6 +51,26 @@
     </div>
 </form>
 
+<form asp-action="DownloadPeriodSummaryExcel" method="get" class="app-card p-3 mb-3 border border-success border-opacity-25">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">Период отчёта: с</label>
+            <input type="date" name="dateFrom" class="form-control"
+                   value="@DateTime.Today.AddDays(-30).ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small text-muted mb-1">по</label>
+            <input type="date" name="dateTo" class="form-control"
+                   value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="col-md-4 d-grid">
+            <button type="submit" class="btn btn-success fw-semibold">
+                Скачать сводный отчёт за период (.xlsx)
+            </button>
+        </div>
+    </div>
+</form>
+
 <div class="app-card overflow-hidden">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
